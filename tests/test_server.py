@@ -346,3 +346,38 @@ def test_transport_error_surfaces_cleanly():
     _mock(handler)
     with pytest.raises(httpx.HTTPStatusError):
         server._create_task(agent_id="a1", title="x")
+
+
+@pytest.mark.parametrize("call,method", [
+    (lambda: server.create_task(agent_id="a1", title="x", agent_binding="binding-for-a"), "POST"),
+    (lambda: server.list_tasks(agent_id="a1", agent_binding="binding-for-a"), "GET"),
+    (lambda: server.delete_task(agent_id="a1", task_id="t1", agent_binding="binding-for-a"), "DELETE"),
+])
+def test_every_verb_carries_the_agent_binding_header(call, method):
+    # The control-plane is refusing the internal routes on the shared bearer
+    # alone, so the binding the gateway injects has to travel with the call.
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["method"] = request.method
+        seen["binding"] = request.headers.get("X-Cerase-Agent-Binding")
+        return httpx.Response(200, json={})
+
+    _mock(handler)
+    call()
+
+    assert seen["method"] == method
+    assert seen["binding"] == "binding-for-a"
+
+
+def test_a_call_without_a_binding_sends_no_binding_header():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["binding"] = request.headers.get("X-Cerase-Agent-Binding")
+        return httpx.Response(201, json={"id": "t1"})
+
+    _mock(handler)
+    server.create_task(agent_id="a1", title="x")
+
+    assert seen["binding"] is None
