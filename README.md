@@ -38,7 +38,7 @@ task to `done` before it replies.
 | Variable | Default | Purpose |
 |---|---|---|
 | `CERASE_CONTROL_PLANE_URL` | `http://cerase-control-plane:8000` | Control-plane base URL; the default is its service name inside a Cerase appliance. Requests go to `/api/internal/task-board/…`. |
-| `CERASE_INTERNAL_SECRET` | empty | Bearer token for those requests; no `Authorization` header is sent when it is empty. |
+| `CERASE_INTERNAL_SECRET` | empty | Bearer token for those requests; no `Authorization` header is sent when it is empty. The `agent_binding` the gateway injects into each tool's arguments travels beside it as `X-Cerase-Agent-Binding`. |
 
 ## Installation
 
