@@ -214,7 +214,7 @@ def create_task(agent_id: str, title: str, project: str | None = None,
 
     Keep `title` to the short name a person would use in a sentence, and put everything else in `description`: what was asked, which file or mail it concerns, what "done" means here. The person reading the board a month later sees the title first and opens the description to remember what the work actually was — a title carrying both reads as neither.
 
-    `status` is where the card starts, one of backlog/todo/doing/review/done: pass `doing` for work you start now, so no second call is needed. Without it the card starts in `todo`.
+    `status` is where the card starts, one of backlog/todo/doing/review/waiting/done/dropped: pass `doing` for work you start now, so no second call is needed. `waiting` when it waits for the person's answer, `dropped` when the person says to let it go. Without it the card starts in `todo`.
     """
     return _create_task(agent_id, title, project, phase, description, status, agent_binding)
 
@@ -222,7 +222,7 @@ def create_task(agent_id: str, title: str, project: str | None = None,
 @mcp.tool()
 def set_status(agent_id: str, task_id: str, status: str,
                agent_binding: str = "") -> dict[str, Any]:
-    """Move a task along backlog/todo/doing/review/done. Set `doing` when you start and `done` when finished — the board records elapsed time. `agent_id` is gateway-bound.
+    """Move a task along backlog/todo/doing/review/waiting/done/dropped. Set `doing` when you start and `done` when finished — the board records elapsed time. `waiting` when it waits for the person's answer, `dropped` when the person says to let it go. `agent_id` is gateway-bound.
     """
     return _set_status(agent_id, task_id, status, agent_binding)
 
@@ -230,7 +230,7 @@ def set_status(agent_id: str, task_id: str, status: str,
 @mcp.tool()
 def list_tasks(agent_id: str, project: str | None = None,
                agent_binding: str = "") -> dict[str, Any]:
-    """List your open tasks (compact: id, title, status, phase, project). Call on demand to re-orient when resuming work — do NOT re-read the whole conversation. `agent_id` is gateway-bound. `project` scopes the list and takes the project NAME or its id; omit it to list every open task.
+    """List your open tasks (compact: id, title, status, phase, project). Waiting tasks carry their description, what is missing, and `recently_closed` lists what was closed in the last week. Call on demand to re-orient when resuming work — do NOT re-read the whole conversation. `agent_id` is gateway-bound. `project` scopes the list and takes the project NAME or its id; omit it to list every open task.
     """
     return _list_tasks(agent_id, project, agent_binding)
 

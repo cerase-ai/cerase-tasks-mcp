@@ -10,9 +10,9 @@ to.
 
 | Tool | What it does | Arguments | Returns |
 |---|---|---|---|
-| `create_task` | Files a task. It lands in the project "General" unless `project` names another, and a project named that way is created if it does not exist. | `agent_id`, `title`, optional `project` (name), `phase`, `description`, `status` (where the card starts; `todo` when absent) | `{id, title, status, project, hint}` |
-| `set_status` | Moves a task to `backlog`, `todo`, `doing`, `review` or `done`; the board records the elapsed time. | `agent_id`, `task_id`, `status` | `{id, status, started_at, completed_at, hint}` |
-| `list_tasks` | Lists the open tasks: id, title, status, phase, project. | `agent_id`, optional `project` (name or id) | `{tasks}` |
+| `create_task` | Files a task. It lands in the project "General" unless `project` names another, and a project named that way is created if it does not exist. | `agent_id`, `title`, optional `project` (name), `phase`, `description`, `status` (where the card starts; `waiting` when it waits for the person's answer, `dropped` when the person says to let it go; `todo` when absent) | `{id, title, status, project, hint}` |
+| `set_status` | Moves a task to `backlog`, `todo`, `doing`, `review`, `waiting`, `done` or `dropped`; the board records the elapsed time. `waiting` when it waits for the person's answer, `dropped` when the person says to let it go. | `agent_id`, `task_id`, `status` | `{id, status, started_at, completed_at, hint}` |
+| `list_tasks` | Lists the open tasks: id, title, status, phase, project; a waiting task also carries its description, what is missing. `recently_closed` lists up to ten tasks closed in the last week, newest first, without the rows recorded automatically. | `agent_id`, optional `project` (name or id) | `{tasks, recently_closed}` |
 | `create_project` | Creates a project. A name that already exists, ignoring case and surrounding spaces, returns that project. | `agent_id`, `name` | `{id, name, created}` |
 | `list_projects` | Lists the projects with their open and total task counts and their workspace folder, if any. | `agent_id` | `{projects}` |
 | `rename_project` | Renames a project. Refused when the new name belongs to another project; "General" keeps its name. | `agent_id`, `project` (name or id), `name` | `{id, name}` |

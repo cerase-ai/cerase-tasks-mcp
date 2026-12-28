@@ -153,6 +153,41 @@ def test_set_status_posts_to_status_endpoint():
     assert out["status"] == "done"
 
 
+@pytest.mark.parametrize("status", ["waiting", "dropped"])
+def test_create_task_tool_passes_waiting_and_dropped_through(status):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(201, json={"id": "t8", "status": status})
+
+    _mock(handler)
+    out = server.create_task(agent_id="a1", title="Answer the person", status=status)
+    assert seen["body"]["status"] == status
+    assert out["status"] == status
+
+
+@pytest.mark.parametrize("status", ["waiting", "dropped"])
+def test_set_status_tool_passes_waiting_and_dropped_through(status):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"id": "t1", "status": status})
+
+    _mock(handler)
+    out = server.set_status(agent_id="a1", task_id="t1", status=status)
+    assert seen["body"] == {"agent_id": "a1", "status": status}
+    assert out["status"] == status
+
+
+def test_tool_descriptions_name_waiting_and_dropped():
+    for tool in (server.create_task, server.set_status):
+        doc = tool.__doc__ or ""
+        assert "waiting" in doc
+        assert "dropped" in doc
+
+
 def test_create_project_posts_name():
     seen = {}
 
@@ -174,14 +209,48 @@ def test_list_tasks_is_compact_get_with_agent_query():
     def handler(request: httpx.Request) -> httpx.Response:
         seen["url"] = str(request.url)
         assert request.method == "GET"
-        return httpx.Response(200, json={"tasks": [{"id": "t1", "title": "x", "status": "doing", "phase": None}]})
+        return httpx.Response(200, json={
+            "tasks": [{"id": "t1", "title": "x", "status": "doing", "phase": None}],
+            "recently_closed": [
+                {"id": "t0", "title": "y", "status": "done", "project": "General"},
+            ],
+        })
 
     _mock(handler)
     out = server._list_tasks(agent_id="a1")
     assert "agent_id=a1" in seen["url"]
     assert out["tasks"][0]["title"] == "x"
-    # compact — no description/timestamps leaked through
-    assert "description" not in out["tasks"][0]
+    assert out["recently_closed"][0]["status"] == "done"
+
+
+def test_list_tasks_passes_a_waiting_description_and_recently_closed_through():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={
+            "tasks": [
+                {
+                    "id": "t1",
+                    "title": "Answer the Rossi mail",
+                    "status": "waiting",
+                    "phase": None,
+                    "description": "They asked for delivery before the 30th.",
+                    "project": "General",
+                },
+            ],
+            "recently_closed": [
+                {"id": "t0", "title": "Send the invoice", "status": "dropped", "project": "General"},
+            ],
+        })
+
+    _mock(handler)
+    out = server.list_tasks(agent_id="a1")
+    assert out["tasks"][0]["description"] == "They asked for delivery before the 30th."
+    assert out["recently_closed"][0]["title"] == "Send the invoice"
+
+
+def test_list_tasks_description_names_the_waiting_detail_and_recently_closed():
+    doc = server.list_tasks.__doc__ or ""
+    assert "description" in doc
+    assert "recently_closed" in doc
 
 
 def test_list_tasks_passes_project_id_filter():
